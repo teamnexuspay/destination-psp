@@ -173,7 +173,8 @@ destination-psp/
 ├── build.gradle.kts           # plugin versions and group; no code
 ├── gradle/libs.versions.toml  # one place for versions
 ├── gradlew, gradlew.bat, gradle/wrapper/
-├── compose.yaml               # PostgreSQL 18 (started by bootRun)
+├── compose.yaml               # local PostgreSQL 18 (started by bootRun)
+├── Dockerfile, .dockerignore  # container image of the service for the cloud
 ├── .gitignore, .gitattributes
 ├── contracts/                 # contract files only (no code)
 │   ├── xsd/                   # the 17 Nexus XSDs
@@ -207,6 +208,20 @@ No front end in the first version; a recipient view can reuse the React setup fr
 ./gradlew :service:bootRun   # starts PostgreSQL (compose.yaml) and the service on http://localhost:8087
 curl localhost:8087/api/nexus/messages   # the 17 Nexus profiles, proves the wiring
 ```
+
+**Run in the cloud.** `compose.yaml` is for local work only. For the cloud, the `Dockerfile` builds the service (JDK 25 + Gradle) into a small JRE 25 image that runs as a non-root user; push it to your registry and deploy it on any container platform (Kubernetes, ECS, Azure Container Apps, Cloud Run, ...) with a managed PostgreSQL.
+
+```bash
+docker build -t destination-psp .
+docker run -p 8087:8087 -e DB_URL=jdbc:postgresql://<host>:5432/destination_psp \
+  -e DB_USERNAME=<user> -e DB_PASSWORD=<secret> destination-psp
+```
+
+| Setting | Environment variable | Default (local) |
+|---|---|---|
+| Database | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (password from a secret) | `compose.yaml` database on port 5439 |
+| HTTP port | `PORT` (set by platforms such as Cloud Run) | `8087` |
+| Health probes | liveness `/actuator/health/liveness`, readiness `/actuator/health/readiness` | on |
 
 **Contract files and code.** `contracts/` holds only the contract files. The code that uses them is the `iso20022` package inside the service; the build generates Java classes from `contracts/xsd` and copies the XSDs into the jar. The package gives you:
 
