@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: destination-psp
+  # Matches compose.yaml. Under `bootRun`, Docker Compose support supplies the connection instead.
+  datasource:
+    url: jdbc:postgresql://localhost:5439/destination_psp
+    username: nexuspay
+    password: nexuspay
+  flyway:
+    locations: classpath:db/migration
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8087
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
