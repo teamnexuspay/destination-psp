@@ -89,15 +89,15 @@ Source of truth: **Nexus Message Specifications** (`2026-10-29-Nexus-Message-Spe
 | `acmt.023` / `acmt.024` | Account verification: confirm the account exists and is not closed or frozen, return the name and a **case-sensitive** boolean |
 | `camt.056` | A High-Priority payment that ran out of time is cancelled by Nexus via the Destination IPS (default reason `DS24`) |
 
-**Schemas and samples for this repo** (in [`contracts/src/main/resources/nexus/xsd/`](contracts/src/main/resources/nexus/xsd/) and [`contracts/src/test/resources/samples/`](contracts/src/test/resources/samples/); check a message with `python tools/validate.py inbound|outbound file.xml`):
+**Schemas and samples for this repo** (in [`contracts/xsd/`](contracts/xsd/) and [`contracts/samples/`](contracts/samples/); check a message with `python contracts/tools/validate.py inbound|outbound file.xml`):
 
 | Schema | Direction | Used for |
 |---|---|---|
-| [`pacs.008.001.13_Nexus_outbound.xsd`](contracts/src/main/resources/nexus/xsd/pacs.008.001.13_Nexus_outbound.xsd) · [sample](contracts/src/test/resources/samples/pacs.008.001.13_outbound.xml) | Nexus → IPSO | Leg 2 transformed instruction (destination currency, destination agents) |
-| [`pacs.002.001.15_Nexus_inbound.xsd`](contracts/src/main/resources/nexus/xsd/pacs.002.001.15_Nexus_inbound.xsd) · [sample](contracts/src/test/resources/samples/pacs.002.001.15_inbound.xml) | IPSO → Nexus | Leg 3 status from the destination side |
-| [`acmt.023.001.04_Nexus_outbound.xsd`](contracts/src/main/resources/nexus/xsd/acmt.023.001.04_Nexus_outbound.xsd) · [sample](contracts/src/test/resources/samples/acmt.023.001.04_outbound.xml) | Nexus → IPSO | Request forwarded to the destination side |
-| [`acmt.024.001.04_Nexus_inbound.xsd`](contracts/src/main/resources/nexus/xsd/acmt.024.001.04_Nexus_inbound.xsd) · [sample](contracts/src/test/resources/samples/acmt.024.001.04_inbound.xml) | IPSO → Nexus | Answer from the destination side |
-| [`camt.056.001.11_Nexus_outbound.xsd`](contracts/src/main/resources/nexus/xsd/camt.056.001.11_Nexus_outbound.xsd) · [sample](contracts/src/test/resources/samples/camt.056.001.11_outbound.xml) | Nexus → IPSO | Cancellation of an expired HIGH-priority payment (DS24) |
+| [`pacs.008.001.13_Nexus_outbound.xsd`](contracts/xsd/pacs.008.001.13_Nexus_outbound.xsd) · [sample](contracts/samples/pacs.008.001.13_outbound.xml) | Nexus → IPSO | Leg 2 transformed instruction (destination currency, destination agents) |
+| [`pacs.002.001.15_Nexus_inbound.xsd`](contracts/xsd/pacs.002.001.15_Nexus_inbound.xsd) · [sample](contracts/samples/pacs.002.001.15_inbound.xml) | IPSO → Nexus | Leg 3 status from the destination side |
+| [`acmt.023.001.04_Nexus_outbound.xsd`](contracts/xsd/acmt.023.001.04_Nexus_outbound.xsd) · [sample](contracts/samples/acmt.023.001.04_outbound.xml) | Nexus → IPSO | Request forwarded to the destination side |
+| [`acmt.024.001.04_Nexus_inbound.xsd`](contracts/xsd/acmt.024.001.04_Nexus_inbound.xsd) · [sample](contracts/samples/acmt.024.001.04_inbound.xml) | IPSO → Nexus | Answer from the destination side |
+| [`camt.056.001.11_Nexus_outbound.xsd`](contracts/xsd/camt.056.001.11_Nexus_outbound.xsd) · [sample](contracts/samples/camt.056.001.11_outbound.xml) | Nexus → IPSO | Cancellation of an expired HIGH-priority payment (DS24) |
 
 An XSD failure is refused at the gateway with **HTTP 400**; after **HTTP 202**, rule failures come back as `admi.002` (`FF02`, `AG09`, `DS28`) and business failures as `pacs.002 RJCT` (payments) or a negative `acmt.024` (resolution).
 
@@ -159,33 +159,33 @@ Java 25 service; an indirect participant reached through the Destination IPS. Th
 | Language | **Java 25** (LTS); records, sealed types and virtual threads are fine to use. |
 | Build | **Gradle 9.4** through the wrapper (`./gradlew`), Kotlin DSL, versions in `gradle/libs.versions.toml`. No Maven. |
 | Framework | **Spring Boot 4.1** (Spring Framework 7): web, validation, actuator, security. |
-| ISO 20022 | **`nexuspay-contracts`**, the `contracts/` module (see below): Java classes generated from the 17 Nexus XSDs with JAXB 4, plus XSD validation and the Nexus rules. |
+| ISO 20022 | The `iso20022` package in the service (see below): Java classes generated from the 17 Nexus XSDs in `contracts/xsd` with JAXB 4, plus XSD validation and the Nexus rules. |
 | Link to its IPS | Spring `RestClient` over mTLS to the Destination IPS operator (no Fabric: this participant is indirect). |
 | Data | PostgreSQL 18 with Flyway migrations. |
-| Tests | JUnit 5, Testcontainers (PostgreSQL), and contract tests that replay the samples in `contracts/src/test/resources/samples`. |
+| Tests | JUnit 5, Testcontainers (PostgreSQL), and contract tests that replay `contracts/samples`. |
 | Local run | Docker Compose (`compose.yaml`). |
 
 **Layout**
 
 ```text
 destination-psp/
-├── settings.gradle.kts        # include("contracts", "service")
-├── build.gradle.kts           # Java 25 toolchain for every subproject
+├── settings.gradle.kts        # include("service")
+├── build.gradle.kts           # plugin versions and group; no code
 ├── gradle/libs.versions.toml  # one place for versions
 ├── gradlew, gradlew.bat, gradle/wrapper/
 ├── compose.yaml               # PostgreSQL 18 (started by bootRun)
 ├── .gitignore, .gitattributes
-├── contracts/                 # Gradle module: nexuspay-contracts library
-│   ├── build.gradle.kts
-│   ├── src/main/java/com/nexuspay/contracts/   # IsoXml, XsdValidator, MessageIds, ExchangeRates, ...
-│   ├── src/main/resources/nexus/xsd/          # the 17 Nexus XSDs
-│   ├── src/test/java/...
-│   └── src/test/resources/samples/            # one valid sample per XSD
+├── contracts/                 # contract files only (no code)
+│   ├── xsd/                   # the 17 Nexus XSDs
+│   ├── samples/               # one valid sample message per XSD
+│   ├── CONTRACTS.md, csv/, nexus_message_spec.json   # rules from the Nexus Message Specifications
+│   └── tools/                 # Python: validate.py, gen_samples.py (no JDK needed)
 ├── service/                   # Spring Boot 4 application
 │   ├── build.gradle.kts
 │   ├── src/main/java/com/nexuspay/destpsp/
 │   │   ├── DestinationPspApplication.java
-│   │   ├── config/        # XsdValidator bean (shared contract)
+│   │   ├── iso20022/      # Nexus ISO 20022 code (same in every repo): XsdValidator, IsoXml, MessageIds, ExchangeRates, ...
+│   │   ├── config/        # XsdValidator bean
 │   │   ├── nexus/         # GET /api/nexus/messages: wiring check
 │   │   ├── core/          # recipient accounts, credits
 │   │   ├── verification/  # account verification for acmt.023, builds acmt.024
@@ -194,10 +194,8 @@ destination-psp/
 │   ├── src/main/resources/
 │   │   ├── application.yaml
 │   │   └── db/migration/V1__message_log.sql   # audit log of every ISO 20022 message
-│   └── src/test/java/...       # contract test over the samples + full start with Testcontainers
-├── docs/
-│   └── contracts/             # CONTRACTS.md, per-message CSVs, spec extract (JSON)
-└── tools/                     # Python: validate.py, gen_samples.py (no JDK needed)
+│   └── src/test/java/...       # iso20022 tests over contracts/samples + full start with Testcontainers
+└── docs/
 ```
 
 No front end in the first version; a recipient view can reuse the React setup from source-psp.
@@ -205,20 +203,20 @@ No front end in the first version; a recipient view can reuse the React setup fr
 **Build and run**
 
 ```bash
-./gradlew build              # both modules: JAXB classes, compile, all tests (Docker needed)
+./gradlew build              # generates the classes from contracts/xsd, compiles, runs all tests (Docker needed)
 ./gradlew :service:bootRun   # starts PostgreSQL (compose.yaml) and the service on http://localhost:8087
 curl localhost:8087/api/nexus/messages   # the 17 Nexus profiles, proves the wiring
 ```
 
-**The contracts module.** `contracts/` is an ordinary Gradle module of this build, next to `service/`, and builds a jar named `nexuspay-contracts`. The service depends on it with `implementation(project(":contracts"))`. The XSDs are its resources and the samples its test resources, so the jar carries the XSDs and needs no file paths. It gives you:
+**Contract files and code.** `contracts/` holds only the contract files. The code that uses them is the `iso20022` package inside the service; the build generates Java classes from `contracts/xsd` and copies the XSDs into the jar. The package gives you:
 
-- generated classes per XSD, e.g. `com.nexuspay.contracts.iso.pacs008.inbound.Document`, read and written with `IsoXml.read` / `IsoXml.write` (both validate against the XSD);
+- generated classes per XSD, e.g. `iso20022.pacs008.inbound.Document`, read and written with `IsoXml.read` / `IsoXml.write` (both validate against the XSD);
 - `XsdValidator`: picks the XSD from the message namespace and direction (an invalid inbound message means HTTP 400);
 - `MessageIds`, `VerificationIds`, `Uetrs`, `NexusTime`: the 35-character IDs, UUID v4 and UTC millisecond timestamps;
 - `ExchangeRates`: exactly 8 decimals for `PreAgrdXchgRate`, and destination amount rounded half-up (EUR 98.50 × 1.37740000 = SGD 135.67);
 - `PaymentStatus`: the pacs.002 statuses and how Nexus forwards them (ACWP becomes ACCC; PDNG is not forwarded).
 
-The same module is in every participant repo. When the shared rules change, update all of them together, or later publish it once (for example to GitHub Packages) and depend on the published version.
+The `contracts/` folder and the `iso20022` package are the same in every participant repo (only the package prefix differs). When the shared rules change, update all of them together.
 
 ## 11. Milestones
 
@@ -239,4 +237,4 @@ The same module is in every participant repo. When the shared rules change, upda
 - Spec sections 11.2 (Addressing), 11.4 (Payment processing, exceptions), 11.6 (Messaging, purpose codes)
 - Nexus Payments Docs: https://docs.nexusglobalpayments.org
 - Message guidelines and XSDs: https://docs.nexusglobalpayments.org/messaging-and-translation/message-guidelines-excel
-- Data contract extract: [`docs/contracts/CONTRACTS.md`](docs/contracts/CONTRACTS.md), from `2026-10-29-Nexus-Message-Specifications-final.xlsx`
+- Data contract extract: [`contracts/CONTRACTS.md`](contracts/CONTRACTS.md), from `2026-10-29-Nexus-Message-Specifications-final.xlsx`

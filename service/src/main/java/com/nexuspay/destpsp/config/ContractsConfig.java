@@ -1,6 +1,6 @@
 package com.nexuspay.destpsp.config;
 
-import com.nexuspay.contracts.XsdValidator;
+import com.nexuspay.destpsp.iso20022.XsdValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
