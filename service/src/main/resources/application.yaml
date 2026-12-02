@@ -1,0 +1,49 @@
+spring:
+  profiles:
+    default: local
+  application:
+    name: destination-psp
+  # Local default matches compose.yaml (and `bootRun` supplies it through Docker Compose support).
+  # In the cloud set DB_URL, DB_USERNAME and DB_PASSWORD (the password from a secret).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5439/destination_psp}
+    username: ${DB_USERNAME:nexuspay}
+    password: ${DB_PASSWORD:nexuspay}
+  flyway:
+    locations: classpath:db/migration
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  # PORT is set by platforms such as Cloud Run; 8087 otherwise.
+  port: ${PORT:8087}
+  # Behind a cloud load balancer: trust Forwarded/X-Forwarded-* headers.
+  request:
+    header:
+      forwarded:
+        strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      # /actuator/health/liveness and /actuator/health/readiness for the platform's probes.
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
+destination-psp:
+  mock-downstream: false
+  destination-ips:
+    base-url: ${DESTINATION_IPS_URL:http://localhost:8086}
+    timeout: 10s
