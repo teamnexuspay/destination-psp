@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    default: local
   application:
     name: destination-psp
   # Local default matches compose.yaml (and `bootRun` supplies it through Docker Compose support).
@@ -16,8 +18,11 @@ spring:
 server:
   # PORT is set by platforms such as Cloud Run; 8087 otherwise.
   port: ${PORT:8087}
-  # Behind a cloud load balancer: trust X-Forwarded-* for scheme, host and client IP.
-  forward-headers-strategy: framework
+  # Behind a cloud load balancer: trust Forwarded/X-Forwarded-* headers.
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 management:
   endpoints:
@@ -33,3 +38,12 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+  swagger-ui:
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
+destination-psp:
+  mock-downstream: false
+  destination-ips:
+    base-url: ${DESTINATION_IPS_URL:http://localhost:8086}
+    timeout: 10s

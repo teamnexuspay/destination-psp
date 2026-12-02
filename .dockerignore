@@ -13,6 +13,7 @@ compose.yaml
 **/*.md
 contracts/tools
 contracts/csv
+k8s
 .env
 **/*.p12
 **/*.jks

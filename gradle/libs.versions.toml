@@ -17,6 +17,7 @@ spring-boot-docker-compose = { module = "org.springframework.boot:spring-boot-do
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+h2 = { module = "com.h2database:h2" }
 postgresql = { module = "org.postgresql:postgresql" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }

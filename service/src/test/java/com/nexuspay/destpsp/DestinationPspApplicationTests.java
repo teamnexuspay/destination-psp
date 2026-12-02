@@ -2,25 +2,12 @@ package com.nexuspay.destpsp;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.springframework.test.context.ActiveProfiles;
 
-/** Starts the whole service against a throwaway PostgreSQL (needs Docker). */
+/** Starts the whole service with the in-memory mock profile (no Docker). */
 @SpringBootTest
-@Import(DestinationPspApplicationTests.Postgres.class)
+@ActiveProfiles("mock")
 class DestinationPspApplicationTests {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class Postgres {
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18");
-        }
-    }
 
     @Test
     void contextLoads() {

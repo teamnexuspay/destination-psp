@@ -204,10 +204,41 @@ No front end in the first version; a recipient view can reuse the React setup fr
 **Build and run**
 
 ```bash
-./gradlew build              # generates the classes from contracts/xsd, compiles, runs all tests (Docker needed)
-./gradlew :service:bootRun   # starts PostgreSQL (compose.yaml) and the service on http://localhost:8087
-curl localhost:8087/api/nexus/messages   # the 17 Nexus profiles, proves the wiring
+./buildAndRun.sh --profile local
+./buildAndRun.sh --profile mock
+./buildAndRun.sh --profile demo
+./buildAndRun.sh --build-only
+./buildAndRun.sh --run-only --profile mock
+./gradlew :service:bootRun --args='--spring.profiles.active=mock'
 ```
+
+## Modes
+
+| Profile | Database | Next-service calls | Per-request headers |
+|---|---|---|---|
+| `local` | In-memory H2 | Stubbed inside this service | `X-Test-Mode: true` explicitly stubs a request; `X-Demo-Mode: true` calls the configured Destination IPS |
+| `mock` | In-memory H2 | Stubbed inside this service | `X-Test-Mode: true` stubs a request; no header uses profile stubs |
+| `demo` | In-memory H2 | Real Destination IPS URL | `X-Demo-Mode: true` is passed through; no header uses the live profile behavior |
+| Other profiles (for example `prod`) | PostgreSQL 18 via Flyway | Real configured services | No header is live |
+
+The local, mock and demo profiles require neither Docker nor PostgreSQL. `compose.yaml` is optional and is intended only for prod-like PostgreSQL runs.
+
+Both modes echo `X-Test-Mode` and `X-Demo-Mode` in responses. The selected mode is stored with message records where record storage is used.
+
+### Build and deploy
+
+- CI builds and tests with Gradle, runs contract validation, smoke-tests `/actuator/health/readiness`, `/swagger-ui/index.html`, and `/v3/api-docs`, and runs CodeQL, dependency review, and ZAP.
+- AWS CodeBuild builds the backend image as `135002446852.dkr.ecr.ap-southeast-2.amazonaws.com/nexuspay/destination-psp-backend:<commit>`; it does not push or build a UI.
+- Kubernetes manifests are under [`k8s/destination-psp/`](k8s/destination-psp/). The deployment has one replica and routes traffic only to `destination-psp-backend`.
+
+| Setting | Environment variable | Default |
+|---|---|---|
+| Active profile | `SPRING_PROFILES_ACTIVE` | `local` locally, `demo` in the container |
+| HTTP port | `PORT` | `8087` |
+| Destination IPS | `DESTINATION_IPS_URL` | `http://localhost:8086` |
+| PostgreSQL URL | `DB_URL` | Used only outside local/mock/demo profiles |
+| PostgreSQL user | `DB_USERNAME` | Secret-backed in Kubernetes |
+| PostgreSQL password | `DB_PASSWORD` | Secret-backed in Kubernetes |
 
 **Run in the cloud.** `compose.yaml` is for local work only. For the cloud, the `Dockerfile` builds the service (JDK 25 + Gradle) into a small JRE 25 image that runs as a non-root user; push it to your registry and deploy it on any container platform (Kubernetes, ECS, Azure Container Apps, Cloud Run, ...) with a managed PostgreSQL.
 

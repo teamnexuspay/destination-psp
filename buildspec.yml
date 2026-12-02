@@ -1,0 +1,18 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - set -e
+      - aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 135002446852.dkr.ecr.ap-southeast-2.amazonaws.com
+      - COMMIT_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-7)
+      - BACKEND_IMAGE=135002446852.dkr.ecr.ap-southeast-2.amazonaws.com/nexuspay/destination-psp-backend:$COMMIT_TAG
+  build:
+    commands:
+      - docker build -t "$BACKEND_IMAGE" .
+      - test -f k8s/destination-psp/deployment.yaml
+      - sed -i "s|image: .*|image: $BACKEND_IMAGE|" k8s/destination-psp/deployment.yaml
+      - printf '[{"name":"destination-psp-backend","imageUri":"%s"}]' "$BACKEND_IMAGE" > imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json

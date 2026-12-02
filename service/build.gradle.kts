@@ -43,6 +43,7 @@ tasks.compileJava { dependsOn(generateJaxb) }
 // The XSDs go into the jar so XsdValidator.load() needs no file paths.
 tasks.processResources {
     from(xsdDir) { into("nexus/xsd") }
+    from(contractsDir.dir("samples")) { into("nexus/samples") }
 }
 
 dependencies {
@@ -54,6 +55,8 @@ dependencies {
     implementation(libs.jaxb.api)
     runtimeOnly(libs.jaxb.runtime)
     xjc(libs.jaxb.xjc)
+    xjc(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
+    xjc(libs.jaxb.runtime)
 
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.validation)
@@ -62,6 +65,7 @@ dependencies {
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.springdoc.webmvc.ui)
     runtimeOnly(libs.flyway.postgresql)
+    runtimeOnly(libs.h2)
     runtimeOnly(libs.postgresql)
 
     developmentOnly(libs.spring.boot.docker.compose)
