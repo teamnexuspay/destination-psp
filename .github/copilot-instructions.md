@@ -49,5 +49,5 @@
 - Run a focused test with `./gradlew :service:test --tests 'fully.qualified.TestClass'`.
 - Contract tests rely on Docker/Testcontainers; use `./gradlew :service:test --tests 'com.nexuspay.destpsp.iso20022.ContractsTest'` and `...IsoXmlTest` for ISO 20022 changes.
 - Validate a contract sample with `python contracts/tools/validate.py inbound|outbound <file.xml>`.
-- Start the local service with `./gradlew :service:bootRun`; the Docker Compose support starts PostgreSQL on port 5439 and the service on port 8087.
+- Start the service with `./buildAndRun.sh --profile mock` or `./buildAndRun.sh --profile demo`; these and `local` use H2 and require no Docker or PostgreSQL.
 - Verify the wiring with `curl http://localhost:8087/api/nexus/messages`.

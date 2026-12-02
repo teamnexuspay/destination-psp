@@ -161,9 +161,9 @@ Java 25 service; an indirect participant reached through the Destination IPS. Th
 | Framework | **Spring Boot 4.1** (Spring Framework 7): web, validation, actuator, security. |
 | ISO 20022 | The `iso20022` package in the service (see below): Java classes generated from the 17 Nexus XSDs in `contracts/xsd` with JAXB 4, plus XSD validation and the Nexus rules. |
 | Link to its IPS | Spring `RestClient` over mTLS to the Destination IPS operator (no Fabric: this participant is indirect). |
-| Data | PostgreSQL 18 with Flyway migrations. |
-| Tests | JUnit 5, Testcontainers (PostgreSQL), and contract tests that replay `contracts/samples`. |
-| Local run | Docker Compose (`compose.yaml`). |
+| Data | H2 for `local`, `mock`, and `demo`; PostgreSQL 18 with Flyway migrations for other profiles. |
+| Tests | JUnit 5 and contract tests that replay `contracts/samples`; PostgreSQL Testcontainers are not required for the prototype modes. |
+| Local run | `./buildAndRun.sh` without Docker or PostgreSQL. |
 
 **Layout**
 
