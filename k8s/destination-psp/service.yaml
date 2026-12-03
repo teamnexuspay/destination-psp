@@ -1,0 +1,17 @@
+# In-cluster only: NexusPay delivers to http://destination-psp-backend.destination-psp:8087/iso20022/...
+# There is no public ingress: the payment endpoints are for NexusPay, not the internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: destination-psp-backend
+  namespace: destination-psp
+  labels:
+    app: destination-psp-backend
+spec:
+  selector:
+    app: destination-psp-backend
+  ports:
+    - name: http
+      port: 8087
+      targetPort: http
+  type: ClusterIP

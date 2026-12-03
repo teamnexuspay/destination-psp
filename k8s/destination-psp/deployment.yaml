@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: destination-psp-backend
+  namespace: destination-psp
+  labels:
+    app: destination-psp-backend
+spec:
+  # One replica: the prototype keeps payments and balances in memory, so every message for a payment
+  # (pacs.008, then pacs.028 or camt.056) must reach the same pod.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: destination-psp-backend
+  template:
+    metadata:
+      labels:
+        app: destination-psp-backend
+    spec:
+      containers:
+        - name: destination-psp-backend
+          image: BACKEND_IMAGE
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8087
+          env:
+            - name: PORT
+              value: "8087"
+            # This PSP's BIC, currency and fee per incoming payment (customer accounts are prototype data in application.yaml).
+            - name: PARTICIPANT_BIC
+              value: "DSTPSGSGXXX"
+            - name: CURRENCY
+              value: "SGD"
+            - name: PSP_FEE
+              value: "0.67"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "demo"
+          # The database is in memory in every mode: no database secret.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
